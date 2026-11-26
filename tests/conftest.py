@@ -26,6 +26,8 @@ CALC_NAMES = (
     "calc_unit_cbam",
     "calc_kets_credit",
     "calc_total_cbam",
+    "SENS_VARS",
+    "cbam_sensitivity",
     "required_SEE_reduction",
     "ccs_avoided_cbam",
     "ccs_npv_analysis",

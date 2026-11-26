@@ -236,3 +236,9 @@ def test_electricity_sector_renders(preset_app):
     preset_app.selectbox(key="sector_lit").select("electricity")
     _run(preset_app)
     assert len(preset_app.tabs) == TAB_COUNT
+
+
+def test_uncertainty_range_shown(app):
+    # 결과 탭: P10–P90 범위 문장 + 변동 폭 슬라이더
+    assert app.slider(key="sens_pct").value == 20
+    assert any("P10–P90" in m.value for m in app.markdown)

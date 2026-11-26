@@ -33,7 +33,7 @@ CBAM cost = (SEE − Free EU benchmark × CBAM factor) × EUA × import volume  
 
 | 탭 | 내용 |
 |---|---|
-| 결과 | 우리 회사 연도별 CBAM 부담(2026~2038), 무상할당 공제 축소 일정, 연도·EUA 가격 민감도 |
+| 결과 | 우리 회사 연도별 CBAM 부담(2026~2038), 무상할당 공제 축소 일정, 불확실성 범위(P10–P90)·토네이도, 연도·EUA 가격 민감도 |
 | 업종·기업 비교 | 9개 업종 한국 평균 vs EU benchmark, 선택 업종 상세, 주요 기업 프리셋 비교 |
 | SEE 산정 (철강) | 공장 탄소 투입·산출 자료로 EU 규칙(IR 2025/2547 물질수지)대로 철강 SEE·실측 공제 계산 → 사이드바에 적용 (`see_steel.py`) |
 | 감축·CCUS | "CBAM 0 만들려면 얼마 감축?" 역산, 감축 수단 비교, CCS 단년도·NPV BEP, 자매 도구(CCUS Benchmark) 기술 비교 |
@@ -155,7 +155,7 @@ CBAM cost = (SEE − Free EU benchmark × CBAM factor) × EUA × import volume  
 
 | Tab | Description |
 |---|---|
-| Results | Company CBAM cost by year (2026–2038), phase-in schedule, year/EUA sensitivity |
+| Results | Company CBAM cost by year (2026–2038), phase-in schedule, uncertainty range (P10–P90) and tornado chart, year/EUA sensitivity |
 | Sector & company comparison | Korea average vs EU benchmark for 9 sectors, sector detail, preset companies |
 | Steel SEE calculator | Plant carbon mass balance → SEE and actual-data free allocation (IR 2025/2547, 2025/2620) |
 | Abatement & CCUS | Required reduction, abatement options, CCS BEP and NPV, sister-tool CCUS technologies |

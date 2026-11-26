@@ -288,3 +288,55 @@ def test_bep_none_when_costs_never_recovered(calc):
 def test_bep_can_be_the_online_year(calc):
     r = _npv(calc, ccs_capex_usd_per_tpy=0.0, ccs_opex_usd_per_tco2=0.0)
     assert r["bep_year"] == 2030
+
+
+# ── 불확실성 범위·토네이도 (cbam_sensitivity) ─────────────────────────
+def _sens(calc, **kw):
+    args = dict(annual_production_mt=75.0, eu_export_share_pct=5.0, SEE=POSCO_SEE,
+                benchmark=BF_BOF_BENCHMARK, eua_price_eur=EUA, year=2030, mark_up_pct=0.0,
+                fx_eur_krw=1500.0, kets_price_krw=30000.0, kets_share_pct=10.0, use_kets=True,
+                scenario="current", pct=20.0)
+    args.update(kw)
+    return calc.cbam_sensitivity(**args)
+
+
+def test_sensitivity_base_matches_main_calc(calc):
+    s = _sens(calc, krw_output=False)
+    credit = calc.calc_kets_credit(POSCO_SEE, 30000.0, 1500.0, 10.0)
+    main = calc.calc_total_cbam(75.0, 5.0, POSCO_SEE, BF_BOF_BENCHMARK, EUA, 2030,
+                                mark_up_pct=0.0, k_ets_credit_eur=credit, scenario="current")
+    assert s["base"] == pytest.approx(main["annual_cost_eur"])
+    assert s["p10"] <= s["p50"] <= s["p90"]
+    assert s["p10"] < s["base"] < s["p90"]
+
+
+def test_sensitivity_directions(calc):
+    rows = {r["key"]: r for r in _sens(calc, krw_output=False)["rows"]}
+    for k in ("SEE", "eua", "export"):
+        assert rows[k]["low"] < rows[k]["high"]
+    assert rows["kets"]["low"] > rows["kets"]["high"]   # 차감이 커지면 부담이 준다
+    # 수출 비중은 연간 부담에 정비례 → ±20%
+    base = _sens(calc, krw_output=False)["base"]
+    assert rows["export"]["high"] == pytest.approx(base * 1.2)
+
+
+def test_sensitivity_drops_fixed_inputs(calc):
+    s = _sens(calc, use_kets=False, krw_output=False, vary_see=False)
+    assert s["keys"] == ["eua", "export"]
+    assert set(_sens(calc, use_kets=False)["keys"]) == {"SEE", "eua", "export", "fx"}
+
+
+def test_sensitivity_eua_damped_in_2026(calc):
+    # 2026년분은 Q1–Q3 인증서 가격이 확정 → EUA ±20%가 Q4 몫(1/4)에만 작용
+    def eua_swing(year):
+        s = _sens(calc, year=year, use_kets=False, krw_output=False)
+        r = next(r for r in s["rows"] if r["key"] == "eua")
+        return (r["high"] - r["low"]) / s["base"]
+    assert eua_swing(2030) == pytest.approx(0.4)
+    assert eua_swing(2026) == pytest.approx(0.4 * EUA / 4 / PRICE_2026)
+
+
+def test_sensitivity_export_share_capped(calc):
+    s = _sens(calc, eu_export_share_pct=95.0, use_kets=False, krw_output=False)
+    r = next(r for r in s["rows"] if r["key"] == "export")
+    assert r["high"] == pytest.approx(s["base"] * 100.0 / 95.0)

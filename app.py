@@ -1850,6 +1850,58 @@ def calc_total_cbam(annual_production_mt: float, eu_export_share_pct: float,
     }
 
 
+SENS_VARS = ("SEE", "eua", "export", "fx", "kets")
+
+
+def cbam_sensitivity(annual_production_mt: float, eu_export_share_pct: float,
+                     SEE: float, benchmark: float, eua_price_eur: float, year: int,
+                     mark_up_pct: float, fx_eur_krw: float, kets_price_krw: float,
+                     kets_share_pct: float, use_kets: bool, scenario: str,
+                     pct: float = 20.0, vary_see: bool = True, krw_output: bool = True,
+                     n: int = 2000, seed: int = 0) -> dict:
+    """입력을 ±pct% 흔들 때 연간 CBAM 부담이 얼마나 움직이는가.
+
+    토네이도: 변수 하나만 −pct% / +pct%로 바꾼 값. 몬테카를로: 모든 변수를 서로 독립인
+    삼각분포(최빈값 = 현재 입력, 범위 ±pct%)로 동시에 뽑아 P10·P50·P90.
+    변수: SEE, EUA, EU 수출 비중(100% 상한), 원/유로 환율, K-ETS 차감(가격×비율 — 둘은 곱으로만 들어가
+    효과가 같다). 환율은 K-ETS 차감(원→유로)과 원화 표시 금액에 작용한다.
+    krw_output: True면 결과를 원화로, False면 유로로 낸다. vary_see: 기본값 모드처럼 SEE가 법정값이면 False.
+    """
+    import random
+
+    keys = [k for k in SENS_VARS
+            if not (k == "SEE" and not vary_see)
+            and not (k == "kets" and not use_kets)
+            and not (k == "fx" and not use_kets and not krw_output)]
+
+    def run(m):
+        see = SEE * m.get("SEE", 1.0)
+        fx = fx_eur_krw * m.get("fx", 1.0)
+        credit = (calc_kets_credit(see, kets_price_krw * m.get("kets", 1.0), fx, kets_share_pct)
+                  if use_kets else 0.0)
+        r = calc_total_cbam(
+            annual_production_mt=annual_production_mt,
+            eu_export_share_pct=min(100.0, eu_export_share_pct * m.get("export", 1.0)),
+            SEE=see, benchmark=benchmark,
+            eua_price_eur=eua_price_eur * m.get("eua", 1.0), year=year,
+            mark_up_pct=mark_up_pct, k_ets_credit_eur=credit, scenario=scenario,
+        )
+        return r["annual_cost_eur"] * (fx if krw_output else 1.0)
+
+    f = pct / 100.0
+    base = run({})
+    rows = [{"key": k, "low": run({k: 1.0 - f}), "high": run({k: 1.0 + f})} for k in keys]
+    rows.sort(key=lambda r: abs(r["high"] - r["low"]), reverse=True)
+
+    rng = random.Random(seed)
+    sims = sorted(run({k: rng.triangular(1.0 - f, 1.0 + f, 1.0) for k in keys}) for _ in range(n))
+
+    def q(x):
+        return sims[min(n - 1, int(round(x * (n - 1))))]
+
+    return {"base": base, "rows": rows, "keys": keys, "p10": q(0.10), "p50": q(0.50), "p90": q(0.90)}
+
+
 def required_SEE_reduction(SEE: float, benchmark: float, year: int,
                            scenario: str = "current") -> dict:
     """해당 연도 CBAM을 0으로 만들려면 SEE를 무상할당 공제(benchmark × CBAM factor) 이하로."""
@@ -3313,6 +3365,76 @@ with TAB_RESULT:
 
 # ────────────── 탭 ⑦ Custom 입력 ──────────────
 with TAB_RESULT:
+    st.divider()
+    st.subheader("불확실성 범위 · 어떤 입력이 가장 크게 흔드나")
+    sens_pct = st.slider(
+        "입력 변동 폭 (±%)", min_value=5, max_value=50, value=20, step=5, key="sens_pct",
+        help=("아래 입력을 각각 현재값의 ±이 비율 안에서 바꿔 본다. 범위는 모든 입력을 동시에 "
+              "삼각분포(가운데 = 현재값)로 2,000번 뽑은 P10–P90, 막대는 하나씩만 바꾼 결과."),
+    )
+    _sens_default = see_mode == "EU Default 사용 (mark-up 적용)"
+    sens = cbam_sensitivity(
+        annual_production_mt, eu_export_share_pct, user_SEE, active_benchmark, eua_price,
+        analysis_year, mark_up_pct, fx_eur_krw, kets_price_krw, kets_credit_share, use_kets,
+        reg_scenario, pct=sens_pct, vary_see=not _sens_default, krw_output=(CUR == "KRW"),
+    )
+    if CUR == "KRW":
+        _s_axis, _s_fmt = (lambda v: v / 1e8), fmt_krw_amt
+    else:
+        _s_axis, _s_fmt = money_axis, money
+    if sens["p90"] <= 0:
+        st.info(f"입력이 ±{sens_pct}% 흔들려도 {analysis_year}년 부담은 0입니다 (SEE가 무상할당 공제 이하).")
+    else:
+        st.markdown(
+            f"{analysis_year}년 연간 부담 **{_s_fmt(sens['p10'])} ~ {_s_fmt(sens['p90'])}** "
+            f"(P10–P90, 현재 입력 {_s_fmt(sens['base'])})"
+        )
+        _f = sens_pct / 100.0
+        _eu_lo = eu_export_share_pct * (1 - _f)
+        _eu_hi = min(100.0, eu_export_share_pct * (1 + _f))
+        _sens_label = {
+            "SEE": f"SEE {user_SEE * (1 - _f):.2f}–{user_SEE * (1 + _f):.2f}",
+            "eua": f"EUA €{eua_price * (1 - _f):.0f}–{eua_price * (1 + _f):.0f}",
+            "export": f"EU 수출 비중 {_eu_lo:.1f}–{_eu_hi:.1f}%",
+            "fx": f"환율 {fx_eur_krw * (1 - _f):,.0f}–{fx_eur_krw * (1 + _f):,.0f}원/€",
+            "kets": f"K-ETS 차감 −{sens_pct}%~+{sens_pct}%",
+        }
+        _rows = list(reversed(sens["rows"]))   # 가장 큰 막대가 위
+        _ylab = [_sens_label[r["key"]] for r in _rows]
+        _b = _s_axis(sens["base"])
+        _all = [_b] + [_s_axis(r[k]) for r in _rows for k in ("low", "high")]
+        _pad = (max(_all) - min(_all)) * 0.22 or 1.0
+        _tfmt = "{:,.0f}" if CUR == "KRW" else "{:,.1f}"
+        fig_tor = go.Figure()
+        for _side, _name, _color in (("low", f"입력 −{sens_pct}%", C_ACCENT),
+                                     ("high", f"입력 +{sens_pct}%", C_PRIMARY)):
+            _vals = [_s_axis(r[_side]) for r in _rows]
+            fig_tor.add_trace(go.Bar(
+                y=_ylab, x=[v - _b for v in _vals], base=_b, orientation="h",
+                name=_name, marker_color=_color,
+                text=[_tfmt.format(v) for v in _vals], textposition="outside", cliponaxis=False,
+            ))
+        fig_tor.add_vline(x=_b, line_color=C_TEXT3, line_dash="dot")
+        fig_tor.update_layout(
+            template=PLOTLY_TEMPLATE, barmode="overlay", height=90 + 56 * len(_rows),
+            paper_bgcolor=C_BG, plot_bgcolor=C_BG,
+            margin=dict(l=10, r=40, t=30, b=30),
+            xaxis=dict(title=f"연간 부담 ({MONEY_UNIT})",
+                       range=[min(_all) - _pad, max(_all) + _pad]),
+            legend=dict(orientation="h", y=1.08, x=0),
+        )
+        lock_static(fig_tor)
+        st.plotly_chart(fig_tor, width="stretch", config=PLOTLY_CONFIG)
+        _notes = []
+        if _sens_default:
+            _notes.append("기본값 모드라 SEE는 법정값으로 고정")
+        if not use_kets:
+            _notes.append("K-ETS 차감을 끄면 K-ETS 항목 제외")
+        if analysis_year == 2026:
+            _notes.append("2026년분 인증서 가격은 Q1–Q3가 확정돼 EUA는 Q4 몫만 흔든다")
+        if _notes:
+            st.caption(" · ".join(_notes))
+
     st.divider()
     st.subheader("연도·EUA 가격 민감도")
     st.caption("사이드바 입력값을 그대로 사용합니다. 추가로 multi-year 비교가 가능합니다.")
