@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "last_updated": "2026-11-26",
-  "last_fetched": "2026-11-01T03:14:30Z",
+  "last_updated": "2026-12-01",
+  "last_fetched": "2026-12-01T13:02:21Z",
   "source": "manual_curation",
   "automation": "partial",
   "retention_months": 12,
@@ -21,6 +21,45 @@
     }
   ],
   "items": [
+    {
+      "id": "ip_26_2634",
+      "date": "2026-12-01",
+      "category": "negotiation",
+      "importance": "medium",
+      "important": true,
+      "title_ko": "EU Commission welcomes political agreement on the strengthening of the 탄소국경조정제도(CBAM)",
+      "title_en": "Commission welcomes political agreement on the strengthening of the Carbon Border Adjustment Mechanism",
+      "summary_ko": "(Commission welcomes political agreement on the strengthening of the Carbon Borde...) — EU Taxation & Customs. 원문 클릭하여 상세 확인.",
+      "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2634",
+      "source": "EU Taxation & Customs",
+      "auto_fetched": true
+    },
+    {
+      "id": "eu-and-uk-agree-link-emission-trading-systems-ets-2026-11-20",
+      "date": "2026-11-20",
+      "category": "other",
+      "importance": "medium",
+      "important": true,
+      "title_ko": "EU and UK agree to link Emission Trading Systems (ETS)",
+      "title_en": "EU and UK agree to link Emission Trading Systems (ETS)",
+      "summary_ko": "(EU and UK agree to link Emission Trading Systems (ETS)) — EU Taxation & Customs. 원문 클릭하여 상세 확인.",
+      "url": "https://taxation-customs.ec.europa.eu/news/eu-and-uk-agree-link-emission-trading-systems-ets-2026-11-20_en",
+      "source": "EU Taxation & Customs",
+      "auto_fetched": true
+    },
+    {
+      "id": "extension-cbam-iceland-and-norway-2026-11-18",
+      "date": "2026-11-18",
+      "category": "other",
+      "importance": "medium",
+      "important": true,
+      "title_ko": "Extension of CBAM to Iceland and Norway",
+      "title_en": "Extension of CBAM to Iceland and Norway",
+      "summary_ko": "(Extension of CBAM to Iceland and Norway) — EU Taxation & Customs. 원문 클릭하여 상세 확인.",
+      "url": "https://taxation-customs.ec.europa.eu/news/extension-cbam-iceland-and-norway-2026-11-18_en",
+      "source": "EU Taxation & Customs",
+      "auto_fetched": true
+    },
     {
       "id": "eu-ir-2026-2498-carbon-price-deduction-2026-11-16",
       "date": "2026-11-16",
@@ -351,11 +390,11 @@
   "fetch_log": [
     [
       "taxud_rss",
-      9
+      10
     ],
     [
       "press_corner_rss",
-      5
+      6
     ]
   ]
 }
