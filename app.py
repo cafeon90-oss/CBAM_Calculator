@@ -3429,7 +3429,7 @@ with TAB_RESULT:
         if _sens_default:
             _notes.append("기본값 모드라 SEE는 법정값으로 고정")
         if not use_kets:
-            _notes.append("K-ETS 차감을 끄면 K-ETS 항목 제외")
+            _notes.append("K-ETS 차감이 꺼져 있어 해당 항목은 빠짐")
         if analysis_year == 2026:
             _notes.append("2026년분 인증서 가격은 Q1–Q3가 확정돼 EUA는 Q4 몫만 흔든다")
         if _notes:
