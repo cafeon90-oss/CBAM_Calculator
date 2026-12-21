@@ -1,6 +1,6 @@
 {
-  "price_eur_per_tco2": 80.49,
-  "date": "2026-12-14",
+  "price_eur_per_tco2": 85.92,
+  "date": "2026-12-21",
   "source": "tradingeconomics.com",
   "sources_tried": [
     [
@@ -197,6 +197,11 @@
     {
       "date": "2026-12-14",
       "price": 80.49,
+      "source": "tradingeconomics.com"
+    },
+    {
+      "date": "2026-12-21",
+      "price": 85.92,
       "source": "tradingeconomics.com"
     }
   ]
